@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Runner Quiz: Corticoides</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+font-family:Arial,Helvetica,sans-serif;
+background:#eef2f7;
+text-align:center;
+margin:0;
+}
+
+#container{
+max-width:700px;
+margin:auto;
+padding:20px;
+}
+
+#stats{
+font-size:18px;
+margin-bottom:10px;
+}
+
+#progressBar{
+width:100%;
+height:14px;
+background:#ddd;
+border-radius:10px;
+overflow:hidden;
+margin-bottom:15px;
+}
+
+#progress{
+height:100%;
+width:0%;
+background:#4caf50;
+}
+
+canvas{
+border:2px solid #333;
+background:#fff;
+}
+
+#quiz{
+display:none;
+margin-top:15px;
+}
+
+button{
+display:block;
+width:100%;
+padding:10px;
+margin:6px 0;
+font-size:15px;
+cursor:pointer;
+}
+
+#timer{
+color:#d32f2f;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="container">
+
+<h2>Runner Quiz: Corticoides</h2>
+
+<div id="stats">
+❤️ <span id="vidas">3</span> |
+⭐ <span id="puntos">0</span> |
+⏱ <span id="timer">12</span>s
+</div>
+
+<div id="progressBar">
+<div id="progress"></div>
+</div>
+
+<canvas id="canvas" width="650" height="220"></canvas>
+
+<div id="quiz">
+<h3 id="pregunta"></h3>
+
+<button onclick="respuesta(0)" id="op0"></button>
+<button onclick="respuesta(1)" id="op1"></button>
+<button onclick="respuesta(2)" id="op2"></button>
+<button onclick="respuesta(3)" id="op3"></button>
+
+</div>
+
+</div>
+
+<script>
+
+let canvas=document.getElementById("canvas");
+let ctx=canvas.getContext("2d");
+
+let playerX=60;
+let obstacleX=650;
+
+let vidas=3;
+let puntos=0;
+let actual=0;
+let tiempo=12;
+let timer;
+
+let preguntas=[
+
+{q:"¿Principal glucocorticoide endógeno?",a:["Aldosterona","Cortisol","Cortisona","Progesterona"],c:1},
+{q:"Receptor de glucocorticoides se localiza principalmente en:",a:["Membrana","Citoplasma","Mitocondria","Lisososma"],c:1},
+{q:"Acción antiinflamatoria principal:",a:["Inhibe fosfolipasa A2","Activa COX","Aumenta prostaglandinas","Activa histamina"],c:0},
+{q:"Proteína que inhibe fosfolipasa A2 inducida por glucocorticoides:",a:["Lipocortina","Albumina","Caseína","Calmodulina"],c:0},
+{q:"Efecto metabólico común:",a:["Hipoglucemia","Hiperglucemia","Hipocalcemia","Hiponatremia"],c:1},
+{q:"Corticoide con fuerte actividad mineralocorticoide:",a:["Dexametasona","Fludrocortisona","Betametasona","Triamcinolona"],c:1},
+{q:"Uso clásico de dexametasona:",a:["Prueba supresión cortisol","Tratar anemia","Antibiótico","Antiviral"],c:0},
+{q:"Efecto adverso frecuente:",a:["Hipotensión","Hiperglucemia","Hipokalemia leve","Hipotiroidismo"],c:1},
+{q:"Administración prolongada puede causar:",a:["Insuficiencia suprarrenal","Hipertiroidismo","Acromegalia","Anemia"],c:0},
+{q:"Corticoide inhalado común en asma:",a:["Budesonida","Ceftriaxona","Metformina","Aspirina"],c:0},
+{q:"Efecto inmunológico:",a:["Estimula linfocitos","Inhibe citocinas","Aumenta IL-2","Aumenta anticuerpos"],c:1},
+{q:"Aumentan la gluconeogénesis en:",a:["Hígado","Riñón","Pulmón","Páncreas"],c:0},
+{q:"Uso clínico importante:",a:["Reacciones alérgicas","Hipertiroidismo","Diabetes","Tuberculosis"],c:0},
+{q:"Efecto en hueso:",a:["Aumenta densidad","Osteoporosis","Calcificación","No efecto"],c:1},
+{q:"Retiro brusco produce:",a:["Síndrome Cushing","Insuficiencia suprarrenal","Hipertiroidismo","Hiperglucemia"],c:1},
+{q:"Corticoide de acción larga:",a:["Hidrocortisona","Dexametasona","Prednisona","Cortisona"],c:1},
+{q:"Mecanismo genómico implica:",a:["Receptor nuclear","Canales iónicos","ATPasa","Receptor GPCR"],c:0},
+{q:"En inflamación reducen:",a:["Leucotrienos","Glucosa","Hemoglobina","Calcio"],c:0},
+{q:"Uso en choque anafiláctico:",a:["Adyuvante antiinflamatorio","Antibiótico","Anticoagulante","Analgesico"],c:0},
+{q:"Prednisona se convierte en:",a:["Prednisolona","Cortisol","Progesterona","Aldosterona"],c:0}
+
+];
+
+function draw(){
+
+ctx.clearRect(0,0,650,220);
+
+ctx.fillStyle="#1976d2";
+ctx.fillRect(playerX,170,35,35);
+
+ctx.fillStyle="#d32f2f";
+ctx.fillRect(obstacleX,170,35,35);
+
+obstacleX-=5;
+
+if(obstacleX<90){
+obstacleX=650;
+mostrarPregunta();
+}
+
+requestAnimationFrame(draw);
+}
+
+function mostrarPregunta(){
+
+if(actual>=preguntas.length){
+alert("Juego terminado. Puntos: "+puntos);
+return;
+}
+
+document.getElementById("quiz").style.display="block";
+
+let p=preguntas[actual];
+document.getElementById("pregunta").innerText=p.q;
+
+p.a.forEach((op,i)=>{
+document.getElementById("op"+i).innerText=op;
+});
+
+iniciarTimer();
+}
+
+function iniciarTimer(){
+
+tiempo=12;
+document.getElementById("timer").innerText=tiempo;
+
+timer=setInterval(()=>{
+
+tiempo--;
+document.getElementById("timer").innerText=tiempo;
+
+if(tiempo<=0){
+clearInterval(timer);
+vidas--;
+actual++;
+actualizar();
+document.getElementById("quiz").style.display="none";
+}
+
+},1000);
+}
+
+function respuesta(i){
+
+clearInterval(timer);
+
+let p=preguntas[actual];
+
+if(i==p.c){
+puntos+=10;
+}else{
+vidas--;
+}
+
+actual++;
+actualizar();
+document.getElementById("quiz").style.display="none";
+}
+
+function actualizar(){
+
+document.getElementById("vidas").innerText=vidas;
+document.getElementById("puntos").innerText=puntos;
+
+let progreso=(actual/preguntas.length)*100;
+document.getElementById("progress").style.width=progreso+"%";
+
+if(vidas<=0){
+alert("Game Over");
+location.reload();
+}
+}
+
+draw();
+
+</script>
+
+</body>
+</html>
